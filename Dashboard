@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ShopTrack — Machine Maintenance</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0f0f;
+    --bg2: #1a1a1a;
+    --bg3: #222222;
+    --border: #2e2e2e;
+    --border2: #3a3a3a;
+    --text: #e8e4d9;
+    --text2: #8a8680;
+    --text3: #5a5652;
+    --accent: #d4a843;
+    --accent2: #b8922e;
+    --ok: #4a9e6b;
+    --ok-bg: #1a2e23;
+    --warn: #c47a1e;
+    --warn-bg: #2a1f0e;
+    --danger: #c44a3a;
+    --danger-bg: #2a1212;
+    --info: #4a7ec4;
+    --info-bg: #12182a;
+    --radius: 4px;
+    --font-mono: 'IBM Plex Mono', monospace;
+    --font-sans: 'IBM Plex Sans', sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    min-height: 100vh;
+  }
+
+  /* TOP BAR */
+  header {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .logo {
+    font-family: var(--font-mono);
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--accent);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .logo span { color: var(--text2); font-weight: 400; }
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+  .btn {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 7px 16px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border2);
+    background: transparent;
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.15s;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn:hover { background: var(--bg3); border-color: var(--text3); }
+  .btn-accent {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #0f0f0f;
+  }
+  .btn-accent:hover { background: var(--accent2); border-color: var(--accent2); }
+
+  /* MAIN LAYOUT */
+  main { padding: 2rem; max-width: 1400px; margin: 0 auto; }
+
+  /* STATS ROW */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 2rem;
+  }
+  .stat-card {
+    background: var(--bg2);
+    padding: 1.25rem 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .stat-label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text3);
+  }
+  .stat-value {
+    font-family: var(--font-mono);
+    font-size: 28px;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1;
+  }
+  .stat-value.danger { color: var(--danger); }
+  .stat-value.warn { color: var(--warn); }
+  .stat-value.ok { color: var(--ok); }
+  .stat-sub {
+    font-size: 12px;
+    color: var(--text3);
+  }
+
+  /* SECTION HEADER */
+  .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+  }
+  .section-title {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--text2);
+  }
+  .filter-row {
+    display: flex;
+    gap: 6px;
+  }
+  .filter-btn {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 5px 12px;
+    border-radius: 2px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text3);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .filter-btn:hover, .filter-btn.active { background: var(--bg3); color: var(--text); border-color: var(--border2); }
+  .filter-btn.active { color: var(--accent); border-color: var(--accent); }
+
+  /* MACHINE GRID */
+  .machine-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .machine-card {
+    background: var(--bg2);
+    padding: 1.25rem;
+    cursor: pointer;
+    transition: background 0.15s;
+    position: relative;
+    text-decoration: none;
+    display: block;
+    color: inherit;
+  }
+  .machine-card:hover { background: var(--bg3); }
+
+  .machine-card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+  }
+  .machine-id {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    color: var(--text3);
+    text-transform: uppercase;
+    margin-bottom: 3px;
+  }
+  .machine-name {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text);
+  }
+  .status-badge {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 4px 8px;
+    border-radius: 2px;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+  .status-ok { background: var(--ok-bg); color: var(--ok); border: 1px solid var(--ok); }
+  .status-warn { background: var(--warn-bg); color: var(--warn); border: 1px solid var(--warn); }
+  .status-danger { background: var(--danger-bg); color: var(--danger); border: 1px solid var(--danger); }
+  .status-info { background: var(--info-bg); color: var(--info); border: 1px solid var(--info); }
+
+  .machine-meta {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 1rem;
+  }
+  .meta-item { display: flex; flex-direction: column; gap: 2px; }
+  .meta-label {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text3);
+  }
+  .meta-value {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text2);
+  }
+
+  .progress-bar-wrap {
+    margin-bottom: 1rem;
+  }
+  .progress-label-row {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 5px;
+  }
+  .progress-label {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text3);
+  }
+  .progress-pct {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    color: var(--text2);
+  }
+  .progress-track {
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 0.3s;
+  }
+  .fill-ok { background: var(--ok); }
+  .fill-warn { background: var(--warn); }
+  .fill-danger { background: var(--danger); }
+
+  .machine-card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--border);
+  }
+  .tech-info {
+    font-size: 12px;
+    color: var(--text3);
+  }
+  .view-link {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  /* MODAL */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.8);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--bg2);
+    border: 1px solid var(--border2);
+    border-radius: 6px;
+    padding: 2rem;
+    width: 460px;
+    max-width: 95vw;
+    position: relative;
+  }
+  .modal-title {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--accent);
+    margin-bottom: 0.5rem;
+  }
+  .modal-sub {
+    font-size: 14px;
+    color: var(--text2);
+    margin-bottom: 1.5rem;
+  }
+  .form-row { margin-bottom: 1rem; }
+  .form-label {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text3);
+    margin-bottom: 5px;
+  }
+  .form-input {
+    width: 100%;
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    padding: 8px 12px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .form-input:focus { border-color: var(--accent); }
+  .form-select { appearance: none; cursor: pointer; }
+  .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 1.5rem; }
+  .modal-close {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    background: none;
+    border: none;
+    color: var(--text3);
+    cursor: pointer;
+    font-size: 18px;
+    line-height: 1;
+    padding: 4px;
+  }
+  .modal-close:hover { color: var(--text); }
+
+  /* OVERDUE BANNER */
+  .overdue-banner {
+    background: var(--danger-bg);
+    border: 1px solid var(--danger);
+    border-radius: var(--radius);
+    padding: 0.75rem 1.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1.5rem;
+  }
+  .overdue-banner-text {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--danger);
+    letter-spacing: 0.04em;
+  }
+
+  /* EMPTY STATE */
+  .empty { display: none; }
+  .machine-grid:empty + .empty { display: block; }
+  .no-results {
+    text-align: center;
+    padding: 3rem;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+
+  @media (max-width: 900px) {
+    main { padding: 1rem; }
+    .stats-row { grid-template-columns: repeat(2, 1fr); }
+    .machine-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Shop<span>Track</span></div>
+  <div class="header-right">
+    <button class="btn" onclick="openAddModal()">+ Add Machine</button>
+    <a href="#" class="btn btn-accent">Export Report</a>
+  </div>
+</header>
+
+<main>
+  <!-- Overdue banner (shown dynamically) -->
+  <div class="overdue-banner" id="overdueBanner" style="display:none">
+    <span class="overdue-banner-text" id="overdueBannerText">⚠ Machines require immediate attention</span>
+    <button class="btn" onclick="document.getElementById('filterDanger').click()">View Overdue</button>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-label">Total Machines</div>
+      <div class="stat-value" id="statTotal">0</div>
+      <div class="stat-sub">in this facility</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Overdue</div>
+      <div class="stat-value danger" id="statOverdue">0</div>
+      <div class="stat-sub">require immediate service</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Due Soon</div>
+      <div class="stat-value warn" id="statWarn">0</div>
+      <div class="stat-sub">within 30 days</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Up to Date</div>
+      <div class="stat-value ok" id="statOk">0</div>
+      <div class="stat-sub">no action needed</div>
+    </div>
+  </div>
+
+  <!-- Section header -->
+  <div class="section-header">
+    <div class="section-title">Machine Fleet</div>
+    <div class="filter-row">
+      <button class="filter-btn active" id="filterAll" onclick="setFilter('all', this)">All</button>
+      <button class="filter-btn" id="filterDanger" onclick="setFilter('danger', this)">Overdue</button>
+      <button class="filter-btn" id="filterWarn" onclick="setFilter('warn', this)">Due Soon</button>
+      <button class="filter-btn" id="filterOk" onclick="setFilter('ok', this)">OK</button>
+    </div>
+  </div>
+
+  <div class="machine-grid" id="machineGrid"></div>
+  <div class="no-results" id="noResults" style="display:none">No machines match this filter</div>
+</main>
+
+<!-- Add Machine Modal -->
+<div class="modal-overlay" id="addModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeAddModal()">✕</button>
+    <div class="modal-title">New Machine</div>
+    <div class="modal-sub">Add a machine to the maintenance tracker</div>
+    <div class="form-row">
+      <label class="form-label">Machine ID / Asset Tag</label>
+      <input class="form-input" id="newId" placeholder="e.g. CNC-001" />
+    </div>
+    <div class="form-row">
+      <label class="form-label">Machine Name</label>
+      <input class="form-input" id="newName" placeholder="e.g. Haas VF-2 CNC Mill" />
+    </div>
+    <div class="form-row">
+      <label class="form-label">Machine Type</label>
+      <select class="form-input form-select" id="newType">
+        <option>CNC Mill</option>
+        <option>CNC Lathe</option>
+        <option>Drill Press</option>
+        <option>Band Saw</option>
+        <option>Surface Grinder</option>
+        <option>EDM</option>
+        <option>Plasma Cutter</option>
+        <option>Hydraulic Press</option>
+        <option>Welding Station</option>
+        <option>Other</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <label class="form-label">Last Service Date</label>
+      <input class="form-input" id="newLastService" type="date" />
+    </div>
+    <div class="form-row">
+      <label class="form-label">Service Interval (days)</label>
+      <select class="form-input form-select" id="newInterval">
+        <option value="30">30 days (Monthly)</option>
+        <option value="60">60 days</option>
+        <option value="90" selected>90 days (Quarterly)</option>
+        <option value="180">180 days (Semi-annual)</option>
+        <option value="365">365 days (Annual)</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <label class="form-label">Assigned Technician</label>
+      <input class="form-input" id="newTech" placeholder="e.g. J. Kowalski" />
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeAddModal()">Cancel</button>
+      <button class="btn btn-accent" onclick="addMachine()">Add Machine</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DEFAULT_MACHINES = [
+  { id: "CNC-001", name: "Haas VF-2 CNC Mill", type: "CNC Mill", lastService: daysAgo(5), interval: 90, tech: "J. Kowalski", location: "Bay A" },
+  { id: "LAT-002", name: "Mazak Integrex Lathe", type: "CNC Lathe", lastService: daysAgo(95), interval: 90, tech: "M. Torres", location: "Bay A" },
+  { id: "GRD-003", name: "Okuma Surface Grinder", type: "Surface Grinder", lastService: daysAgo(25), interval: 60, tech: "J. Kowalski", location: "Bay B" },
+  { id: "SAW-004", name: "DoAll Band Saw #1", type: "Band Saw", lastService: daysAgo(40), interval: 30, tech: "R. Patel", location: "Bay B" },
+  { id: "EDM-005", name: "Sodick Wire EDM", type: "EDM", lastService: daysAgo(60), interval: 90, tech: "M. Torres", location: "Bay C" },
+  { id: "DRL-006", name: "JET Drill Press 20\"", type: "Drill Press", lastService: daysAgo(10), interval: 60, tech: "R. Patel", location: "Bay C" },
+  { id: "PLS-007", name: "Hypertherm Plasma", type: "Plasma Cutter", lastService: daysAgo(110), interval: 90, tech: "S. Chen", location: "Bay D" },
+  { id: "HYD-008", name: "Greenerd H-Press 50T", type: "Hydraulic Press", lastService: daysAgo(20), interval: 180, tech: "S. Chen", location: "Bay D" },
+];
+
+function daysAgo(n) {
+  const d = new Date();
+  d.setDate(d.getDate() - n);
+  return d.toISOString().split('T')[0];
+}
+
+function loadMachines() {
+  const saved = localStorage.getItem('shoptrack_machines');
+  if (saved) return JSON.parse(saved);
+  localStorage.setItem('shoptrack_machines', JSON.stringify(DEFAULT_MACHINES));
+  return DEFAULT_MACHINES;
+}
+
+function saveMachines(machines) {
+  localStorage.setItem('shoptrack_machines', JSON.stringify(machines));
+}
+
+function getStatus(machine) {
+  const last = new Date(machine.lastService);
+  const now = new Date();
+  const daysSince = Math.floor((now - last) / 86400000);
+  const daysLeft = machine.interval - daysSince;
+  const pct = Math.min(100, Math.round((daysSince / machine.interval) * 100));
+  if (daysLeft < 0) return { label: 'Overdue', cls: 'danger', daysLeft, pct };
+  if (daysLeft <= 30) return { label: 'Due Soon', cls: 'warn', daysLeft, pct };
+  return { label: 'OK', cls: 'ok', daysLeft, pct };
+}
+
+function formatDate(str) {
+  if (!str) return '—';
+  const d = new Date(str + 'T12:00:00');
+  return d.toLocaleDateString('en-CA', { year: 'numeric', month: 'short', day: 'numeric' });
+}
+
+let currentFilter = 'all';
+
+function setFilter(f, el) {
+  currentFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  renderGrid();
+}
+
+function renderGrid() {
+  const machines = loadMachines();
+  const grid = document.getElementById('machineGrid');
+  const noResults = document.getElementById('noResults');
+  grid.innerHTML = '';
+
+  let overdue = 0, warn = 0, ok = 0;
+  machines.forEach(m => {
+    const s = getStatus(m);
+    if (s.cls === 'danger') overdue++;
+    else if (s.cls === 'warn') warn++;
+    else ok++;
+  });
+
+  document.getElementById('statTotal').textContent = machines.length;
+  document.getElementById('statOverdue').textContent = overdue;
+  document.getElementById('statWarn').textContent = warn;
+  document.getElementById('statOk').textContent = ok;
+
+  const banner = document.getElementById('overdueBanner');
+  if (overdue > 0) {
+    banner.style.display = 'flex';
+    document.getElementById('overdueBannerText').textContent =
+      `⚠  ${overdue} machine${overdue > 1 ? 's' : ''} overdue for maintenance — immediate attention required`;
+  } else {
+    banner.style.display = 'none';
+  }
+
+  let filtered = machines;
+  if (currentFilter === 'danger') filtered = machines.filter(m => getStatus(m).cls === 'danger');
+  else if (currentFilter === 'warn') filtered = machines.filter(m => getStatus(m).cls === 'warn');
+  else if (currentFilter === 'ok') filtered = machines.filter(m => getStatus(m).cls === 'ok');
+
+  if (filtered.length === 0) {
+    noResults.style.display = 'block';
+    return;
+  }
+  noResults.style.display = 'none';
+
+  filtered.forEach(machine => {
+    const s = getStatus(machine);
+    const last = new Date(machine.lastService);
+    const now = new Date();
+    const daysSince = Math.floor((now - last) / 86400000);
+    const daysLeftText = s.daysLeft < 0
+      ? `${Math.abs(s.daysLeft)}d overdue`
+      : `${s.daysLeft}d remaining`;
+
+    const card = document.createElement('a');
+    card.className = 'machine-card';
+    card.href = `machine.html?id=${machine.id}`;
+    card.innerHTML = `
+      <div class="machine-card-top">
+        <div>
+          <div class="machine-id">${machine.id}</div>
+          <div class="machine-name">${machine.name}</div>
+        </div>
+        <div class="status-badge status-${s.cls}">${s.label}</div>
+      </div>
+      <div class="machine-meta">
+        <div class="meta-item">
+          <div class="meta-label">Last Service</div>
+          <div class="meta-value">${formatDate(machine.lastService)}</div>
+        </div>
+        <div class="meta-item">
+          <div class="meta-label">Interval</div>
+          <div class="meta-value">${machine.interval}d</div>
+        </div>
+        <div class="meta-item">
+          <div class="meta-label">Type</div>
+          <div class="meta-value">${machine.type}</div>
+        </div>
+        <div class="meta-item">
+          <div class="meta-label">Location</div>
+          <div class="meta-value">${machine.location || '—'}</div>
+        </div>
+      </div>
+      <div class="progress-bar-wrap">
+        <div class="progress-label-row">
+          <span class="progress-label">Service cycle</span>
+          <span class="progress-pct">${daysLeftText}</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill fill-${s.cls}" style="width:${s.pct}%"></div>
+        </div>
+      </div>
+      <div class="machine-card-footer">
+        <span class="tech-info">Tech: ${machine.tech || 'Unassigned'}</span>
+        <span class="view-link">Open Checklist →</span>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+function openAddModal() {
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('newLastService').value = today;
+  document.getElementById('addModal').classList.add('open');
+}
+function closeAddModal() {
+  document.getElementById('addModal').classList.remove('open');
+}
+
+function addMachine() {
+  const id = document.getElementById('newId').value.trim();
+  const name = document.getElementById('newName').value.trim();
+  const type = document.getElementById('newType').value;
+  const lastService = document.getElementById('newLastService').value;
+  const interval = parseInt(document.getElementById('newInterval').value);
+  const tech = document.getElementById('newTech').value.trim();
+
+  if (!id || !name || !lastService) {
+    alert('Please fill in Machine ID, Name, and Last Service Date.');
+    return;
+  }
+
+  const machines = loadMachines();
+  if (machines.find(m => m.id === id)) {
+    alert('A machine with that ID already exists.');
+    return;
+  }
+
+  machines.push({ id, name, type, lastService, interval, tech, location: '' });
+  saveMachines(machines);
+  closeAddModal();
+  renderGrid();
+
+  document.getElementById('newId').value = '';
+  document.getElementById('newName').value = '';
+  document.getElementById('newTech').value = '';
+}
+
+document.getElementById('addModal').addEventListener('click', function(e) {
+  if (e.target === this) closeAddModal();
+});
+
+renderGrid();
+</script>
+</body>
+</html>
